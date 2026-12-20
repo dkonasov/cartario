@@ -1,8 +1,10 @@
+/// <reference types="vite/client" />
 import { FirebaseApp, initializeApp } from "firebase/app";
 import {
   getAuth,
   GoogleAuthProvider,
   signInWithRedirect,
+  signInWithPopup,
   getRedirectResult,
 } from "firebase/auth";
 import { Cacheable } from "./cacheable";
@@ -56,7 +58,10 @@ export async function authWithGoogle() {
   const auth = getAuth(app);
   const provider = new GoogleAuthProvider();
 
-  const result = await getRedirectResult(auth);
+  // Vite's built-in flag: true only under `vite` dev server (localhost).
+  const result = import.meta.env.DEV
+    ? await signInWithPopup(auth, provider)
+    : await getRedirectResult(auth);
 
   if (!result) {
     signInWithRedirect(auth, provider);
@@ -87,16 +92,9 @@ export async function getFirestoreCollection(collectionName: string) {
   return snapshot.docs.map((doc) => doc.data());
 }
 
-export async function getDocuments(
-  collectionName: string,
-  whereClause: ReturnType<typeof where>,
-) {
+export async function getDocuments(collectionName: string, whereClause: ReturnType<typeof where>) {
   const db = await cacheableFirestoreDb.get();
-  const q = query(
-    collection(db, collectionName),
-    whereClause,
-    where("userId", "==", userId.get()),
-  );
+  const q = query(collection(db, collectionName), whereClause, where("userId", "==", userId.get()));
   const snapshot = await getDocs(q);
 
   return snapshot.docs.map((doc) => doc.data());
@@ -107,10 +105,7 @@ export async function findAndUpdateOrThrow(
   data: object,
   ...predicates: ReturnType<typeof where>[]
 ) {
-  const predicatesWithUserId = [
-    ...predicates,
-    where("userId", "==", userId.get()),
-  ];
+  const predicatesWithUserId = [...predicates, where("userId", "==", userId.get())];
 
   const db = await cacheableFirestoreDb.get();
   const q = query(collection(db, collectionName), ...predicatesWithUserId);
@@ -132,10 +127,7 @@ export async function insertDocument(collectionName: string, doc: object) {
   });
 }
 
-export async function deleteFirst(
-  collectionName: string,
-  whereClause: ReturnType<typeof where>,
-) {
+export async function deleteFirst(collectionName: string, whereClause: ReturnType<typeof where>) {
   const db = await cacheableFirestoreDb.get();
   const q = query(collection(db, collectionName), whereClause);
   const snapshot = await getDocs(q);
