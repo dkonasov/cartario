@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
+import { litPlugin } from "@oddsquad/vite-plugin-lit";
 
 export default defineConfig({
-  plugins: [],
+  plugins: [litPlugin()],
   base: "/",
   resolve: {
     alias: {

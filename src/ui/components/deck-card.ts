@@ -6,6 +6,7 @@ import type { CardService } from "@application/card-service";
 import type { StudyService } from "@application/study-service";
 import { cardServiceContext, studyServiceContext } from "@ui/context";
 import type { Deck } from "@domain/models/deck";
+import "@ui/components/text-skeleton";
 
 @customElement("deck-card")
 export class DeckCard extends LitElement {
@@ -21,6 +22,12 @@ export class DeckCard extends LitElement {
   private dueCount: number = 0;
   private loadedDeckId?: string;
 
+  @state()
+  private cardCountLoading: boolean = false;
+
+  @state()
+  private dueCountLoading: boolean = false;
+
   protected updated(): void {
     if (this.deck && this.cardService && this.loadedDeckId !== this.deck.id) {
       this.loadedDeckId = this.deck.id;
@@ -31,14 +38,18 @@ export class DeckCard extends LitElement {
 
   private async loadCardCount(): Promise<void> {
     if (this.deck && this.cardService) {
+      this.cardCountLoading = true;
       const cards = await this.cardService.listByDeck(this.deck.id);
       this.cardCount = cards.length;
+      this.cardCountLoading = false;
     }
   }
 
   private async loadDueCount(): Promise<void> {
     if (this.deck && this.studyService) {
+      this.dueCountLoading = true;
       this.dueCount = await this.studyService.countDue(this.deck.id);
+      this.dueCountLoading = false;
     }
   }
 
@@ -112,11 +123,27 @@ export class DeckCard extends LitElement {
         <div class="stats">
           <div class="stat">
             <div class="stat-label">Cards</div>
-            <div class="stat-value">${this.cardCount}</div>
+            <div class="stat-value">
+              ${this.cardCountLoading
+                ? html`<cartario-text-skeleton
+                    width="2"
+                    font-size="14px"
+                    line-height="16px"
+                  ></cartario-text-skeleton>`
+                : this.cardCount}
+            </div>
           </div>
           <div class="stat">
             <div class="stat-label">Due</div>
-            <div class="stat-value">${this.dueCount}</div>
+            <div class="stat-value">
+              ${this.dueCountLoading
+                ? html`<cartario-text-skeleton
+                    width="2"
+                    font-size="14px"
+                    line-height="16px"
+                  ></cartario-text-skeleton>`
+                : this.dueCount}
+            </div>
           </div>
         </div>
       </div>
