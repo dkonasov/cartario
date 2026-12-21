@@ -17,10 +17,24 @@ export class LocalCardRepository implements CardRepository {
   async getByDeck(deckId: string): Promise<Card[]> {
     const ids = await this.getDeckIndex(deckId);
     const out: Card[] = [];
-    for (const id of ids) {
-      const json = await this.driver.get(this.key(id));
-      if (json) out.push(decodeCard(json));
+    const batchSize = 50;
+
+    let numOfBatches = Math.floor(ids.length / batchSize);
+    if ((numOfBatches === 0 && ids.length) || ids.length % numOfBatches > 0) {
+      numOfBatches++;
     }
+
+    for (let i = 0; i < numOfBatches; i++) {
+      const promises = ids
+        .slice(i * batchSize, (i + 1) * batchSize)
+        .map((id) => this.driver.get(this.key(id)));
+      const jsons = await Promise.all(promises);
+
+      for (const json of jsons) {
+        if (json) out.push(decodeCard(json));
+      }
+    }
+
     return out;
   }
 
